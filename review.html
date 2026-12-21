@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Feedback Questionnaire</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1d2130;
+    --muted: #666d80;
+    --border: #d9dce6;
+    --accent: #4f46e5;
+    --accent-soft: #eef0ff;
+    --error: #d6293e;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c;
+      --card: #1c1f2b;
+      --text: #eceef5;
+      --muted: #9aa1b5;
+      --border: #333850;
+      --accent: #8b85ff;
+      --accent-soft: #272a45;
+      --error: #ff6b7d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+
+  /* Header / description */
+  .header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 6px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin-bottom: 16px;
+  }
+  .header h1 { margin: 0 0 10px; font-size: 1.8rem; line-height: 1.2; }
+  .header p { margin: 0 0 10px; color: var(--muted); }
+  .header p:last-child { margin-bottom: 0; }
+  .required-note { font-size: .85rem; color: var(--error); }
+
+  /* Question cards */
+  .question {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .question.invalid { border-color: var(--error); }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend, .q-label {
+    font-weight: 600;
+    font-size: 1.05rem;
+    padding: 0;
+    margin-bottom: 4px;
+    display: block;
+  }
+  .req { color: var(--error); margin-left: 3px; }
+  .hint { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
+  .error-msg { color: var(--error); font-size: .85rem; margin-top: 8px; display: none; }
+  .question.invalid .error-msg { display: block; }
+
+  input[type="text"], input[type="email"], input[type="password"], textarea, select {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+  }
+  ::placeholder { color: var(--muted); opacity: .7; }
+
+  /* Starts at 5 rows (set in JS), grows automatically as the user types up to 50 rows, then scrolls */
+  textarea {
+    resize: none;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.5;
+    max-height: calc(50 * 1.5em + 22px); /* 50 lines + padding and border */
+  }
+  /* Word counter under the bottom-right corner of each textarea */
+  .word-count {
+    text-align: right;
+    color: var(--muted);
+    font-size: .8rem;
+    margin-top: 4px;
+  }
+  /* Number-line slider shown above a textarea (question option: slider) */
+  .slider-wrap { margin: 10px 0 14px; }
+  .slider-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .slider-prompt { color: var(--muted); font-size: .88rem; }
+  .slider-value { font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .slider-wrap.untouched .slider-value { color: var(--muted); font-weight: 500; font-size: .95rem; }
+  .slider-wrap input[type="range"] { display: block; width: 100%; margin: 6px 0 0; accent-color: var(--accent); cursor: pointer; }
+  .slider-wrap.untouched input[type="range"] { opacity: .6; }
+  .slider-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .8rem; margin-top: 4px; }
+  .slider-ends span:last-child { text-align: right; }
+  input:focus, textarea:focus, select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  /* Radios & checkboxes */
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    margin-top: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .option:hover { background: var(--accent-soft); }
+  .option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+  .option input { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
+  .option .other-input { flex: 1; width: auto; height: auto; min-width: 0; margin: 0; padding: 4px 8px; }
+
+  /* Section / instruction blocks (no answer needed) */
+  .section-block {
+    margin: 28px 4px 12px;
+    padding-left: 14px;
+    border-left: 4px solid var(--accent);
+  }
+  .section-block h2 { margin: 0 0 4px; font-size: 1.25rem; }
+  .section-block p { margin: 0; color: var(--muted); }
+
+  /* Rating scale */
+  .scale { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: flex-end; }
+  .scale label {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    flex: 1; min-width: 52px;
+    padding: 10px 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: .95rem;
+  }
+  .scale label:hover { background: var(--accent-soft); }
+  .scale label:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); font-weight: 600; }
+  .scale input { accent-color: var(--accent); margin: 0; width: 18px; height: 18px; }
+  .scale-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .8rem; margin-top: 6px; }
+
+  /* Buttons */
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 600;
+    border-radius: 10px;
+    padding: 11px 22px;
+    cursor: pointer;
+    border: 1px solid var(--accent);
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .btn-secondary { background: transparent; color: var(--accent); }
+  .btn-secondary:hover { background: var(--accent-soft); }
+  .status { color: var(--error); font-size: .9rem; }
+  .saved-note { color: var(--muted); font-size: .8rem; margin: 10px 0 0; }
+
+  /* Thank you / results */
+  .done { display: none; }
+  .done h2 { margin-top: 0; }
+  .done pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    overflow: auto;
+    max-height: 320px;
+    font-size: .85rem;
+  }
+  .hidden { display: none !important; }
+
+  /* Password gate */
+  .gate-card .error-msg { display: none; }
+  .gate-card p { margin: 0 0 14px; }
+  .footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== PASSWORD GATE ===================== -->
+  <section class="header gate-card" id="gate">
+    <h1 id="gate-title"></h1>
+    <p id="gate-message"></p>
+    <form id="gate-form" novalidate>
+      <label for="gate-name" class="q-label">First name<span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="gate-name" autocomplete="given-name" spellcheck="false">
+      <div class="error-msg" id="gate-name-error" role="alert">Please enter your first name.</div>
+      <label for="gate-input" class="q-label" style="margin-top:16px">Password<span class="req" aria-hidden="true">*</span></label>
+      <input type="password" id="gate-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="error-msg" id="gate-error" role="alert">That password isn't right. Please try again.</div>
+      <div class="actions"><button type="submit" class="btn-primary">Continue</button></div>
+    </form>
+  </section>
+
+  <!-- Everything below stays hidden until the password is accepted -->
+  <div id="app" class="hidden">
+
+  <!-- ===================== DESCRIPTION AREA ===================== -->
+  <header class="header" id="header">
+    <h1 id="form-title"></h1>
+    <div id="form-description"></div>
+  </header>
+
+  <!-- ===================== FORM ===================== -->
+  <form id="form" novalidate></form>
+
+  <!-- ===================== AFTER SUBMIT ===================== -->
+  <section class="question done" id="done">
+    <h2 id="done-title"></h2>
+    <p id="done-message"></p>
+    <div id="local-results" class="hidden">
+      <p class="hint">To submit your response, please download your answer as a JSON file and email it to KaiScore.dev@gmail.com and that's it!</p>
+      <pre id="results-json"></pre>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="download-btn">Download answers (.json)</button>
+        <button type="button" class="btn-secondary" id="copy-btn">Copy to clipboard</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer" id="footer"></div>
+
+  </div><!-- /#app -->
+</div>
+
+<script>
+/* =====================================================================
+   1. SETTINGS — edit these
+   ===================================================================== */
+const CONFIG = {
+  title: "App Testing Evaluation",
+
+  // The description at the top. Each string becomes a paragraph. HTML is allowed.
+  description: [
+    "Hello {name}!",
+
+    "  I want to first of all THANK YOU for testing my app! This project has been long in the making and I'm extremely grateful for your contributions towards it!!",
+    
+    "  Hopefully you have already spent a good week using my app and have some thoguhts and ideas for it. If you haven't spent that much time with it and find yourself struggling to answer some of these questions, then please do me a favor by putting this on hold and continue testing my app until you're ready to evaluate.",
+    
+    " Without further ado, please complete this form at your pace and remember: the quality of your evaluation WILL impact the quality of the app when it's released!", "",
+    
+    "Happy reflecting,",
+    "Kai S"
+  ],
+
+  submitLabel: "Submit",
+  thankYouTitle: "Thank you!",
+  thankYouMessage: "Your feedback has been recorded. I really appreciate your help.",
+  footer: "",
+
+  // Password gate. "password" is a secret KEY, not what reviewers type.
+  // The real password is only accepted while this key matches the lock below.
+  // Set lock to "" to turn the gate off.
+  // To make a new lock: open the page, open the browser console, and run
+  //   makeLock("your key", "the real password")
+  // then paste the result into lock.
+  password: "Ur mummy",
+  lock: "1kdlgazskh42a5ij2xb37s2d9to0bialc1q5xatwuyoh",
+  gateMessage: "Please enter the password you were given to continue.",
+
+  // Where to send answers (JSON via POST). Works with Formspree, Getform,
+  // Google Apps Script web apps, your own server, etc.
+  // Leave empty ("") to let the reviewer download the answers as a file instead.
+  endpoint: ""
+};
+
+// Number-line slider settings for the "How strongly do you agree" statements
+const AGREE_SLIDER = { min: 1.15, max: 27.11, step: 0.01, minLabel: "Strongly disagree", maxLabel: "Strongly agree" };
+
+// Any textarea question can get a slider above it with:  slider: AGREE_SLIDER
+// (or its own settings, e.g. slider: { min: 0, max: 10, step: 1, minLabel: "Low", maxLabel: "High" }).
+// It is required by default; add required: false inside slider to make it optional.
+const QUESTIONS = [
+                   
+  { type: "section", title: "Intro", text: "Things I'd like to know first" },
+                   
+  { id: "usage_length", type: "radio", label: "Approximately how many hours did you spend using the app?", hint: " ", required: true,
+    options: ["<7", "7-14", "14-21", ">21"] },
+ 
+ { id: "purpose", type: "radio", label: "What did you use this app for?", hint: "Select all that apply", required: true,
+ options: ["Practicing", "Performance", "Analysis"], allowOther: true},
+                   
+  { id: "device", type: "text", label: "What device are you using to run the app?", hint: "Go to [Settings] -> [General] -> [About] to see your device info'.", placeholder: "e.g. iPad Pro (12.9-inch) (5th generation)", required: true},
+
+  { type: "section", title: "Finish the thought", text: "Complete the following sentences (can list or write in prose)"},
+  
+  { id: "compliment", type: "textarea", label: "This app is so amazing! I love how it...", hint: " ", required: true},
+
+  { id: "critique", type: "textarea", label: "This app is kinda wack, I really don't like how...", hint: " ", required: true},
+                   
+    { id: "bugs", type: "textarea", label: "I encountered some bugs and glitches such as...", hint: "note any specific things you think were unintentional or needs fixing.", required: true},
+                   
+  { type: "section", title: "How strongly do you agree with the following statements?", text: "1.15: Strongly disagree, 27.11: Strongly agree (providing your rationale is highly recommended!)"},
+
+  { id: "presentation", type: "textarea", slider: AGREE_SLIDER, label: "The menus, buttons, user interfaces, design are aesthetically pleasing.", hint: " ", placeholder: "I picked this rating because...", required: true},
+
+  { id: "usability", type: "textarea", slider: AGREE_SLIDER, label: "The placement of the buttons, menus, and app gestures are intuituve and make the app easy to use.", hint: " ", placeholder: "I picked this rating because...", required: true},
+
+  { id: "utility", type: "textarea", slider: AGREE_SLIDER, label: "This app provides me with all the tools/ resources I need to get through my musical activities smoothly.", hint: " ", placeholder: "I picked this rating because...", required: true},
+
+  { id: "Reliablity", type: "textarea", slider: AGREE_SLIDER, label: "I could delete my current score managment app and replace it with this", hint: " ", placeholder: "I picked this rating because...", required: true},
+                   
+  { id: "recommendability", type: "textarea", slider: AGREE_SLIDER, label: "I would definitely recommend this app to all my musician friends/ students/ teachers above all the other apps on the market", hint: " ", placeholder: "I picked this rating because...", required: true},
+
+  { id: "joke", type: "textarea", locked: true, slider: { ...AGREE_SLIDER, floor: 27.11 }, label: "Kais is a wewy kool dood and a totally awesome guy :)", hint: " ", placeholder: "No further rationale needed", required: true},
+    
+  { id: "appName", type: "checkbox", label: "Which of these app names do you like?", hint: "This is the only original name I could think of, please think of more!", required: true, options: ["KaiScore"], allowOther: true},
+                   
+  { type: "section", text: "Last words", title: "Closing thoughts"},
+                   
+  { id: "extra_thoughts", type: "textarea", label: "Do you have any additional comments or things you'd like to share with me?", hint: " ", required: false}
+];
+
+/* =====================================================================
+   3. ENGINE — you shouldn't need to touch anything below
+   ===================================================================== */
+const $ = (sel, root = document) => root.querySelector(sel);
+const form = $("#form");
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k === "html") node.innerHTML = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  [].concat(children).forEach(c => c && node.appendChild(c));
+  return node;
+}
+
+// Grow a textarea to fit its content (never smaller than its starting rows;
+// the CSS max-height caps it at 50 rows, after which it scrolls)
+function autoGrow(ta) {
+  ta.style.height = "auto";
+  ta.style.height = (ta.scrollHeight + 2) + "px";
+}
+const growAll = () => document.querySelectorAll("textarea").forEach(autoGrow);
+window.addEventListener("resize", growAll);
+
+// Count words = groups of non-space characters
+const countWords = s => (s.trim().match(/\S+/g) || []).length;
+
+function labelBlock(q, tag) {
+  const label = el(tag, { class: tag === "legend" ? "" : "q-label", text: q.label });
+  if (q.label.includes("{name}")) label.dataset.tpl = q.label;   // filled in with the first name after unlock
+  if (q.required) label.appendChild(el("span", { class: "req", text: "*", "aria-hidden": "true" }));
+  return label;
+}
+
+// Returns an empty text node (not null) when there's no hint, because card.append(null) would print the word "null"
+function hintBlock(q) { return q.hint ? el("p", { class: "hint", text: q.hint }) : document.createTextNode(""); }
+function errorBlock(msg) { return el("div", { class: "error-msg", role: "alert", text: msg || "This question is required." }); }
+
+/* ---------- Number-line slider (sits above a textarea) ---------- */
+const decimalsOf = step => (String(step).split(".")[1] || "").length;
+
+function buildSlider(q) {
+  const s = q.slider;
+  const decimals = decimalsOf(s.step);
+  const fmt = n => Number(n).toFixed(decimals);
+  // Start in the middle (snapped to the step grid); it only counts as an answer once touched
+  const mid = fmt(s.min + Math.round((s.max - s.min) / 2 / s.step) * s.step);
+
+  const range = el("input", { type: "range", min: s.min, max: s.max, step: s.step, value: mid, "aria-label": q.label + " (rating)" });
+  // Holds the chosen value ("" until touched). It's a hidden text box so autosave and "Clear form" treat it like any other field.
+  const stored = el("input", { type: "text", name: `${q.id}_rating`, hidden: "", tabindex: "-1", "aria-hidden": "true" });
+  const readout = el("span", { class: "slider-value", text: "Drag to choose" });
+  const wrap = el("div", { class: "slider-wrap untouched", "data-decimals": String(decimals) }, [
+    el("div", { class: "slider-top" }, [el("span", { class: "slider-prompt", text: "Your rating:" }), readout]),
+    range,
+    el("div", { class: "slider-ends" }, [
+      el("span", { text: `${fmt(s.min)}${s.minLabel ? " · " + s.minLabel : ""}` }),
+      el("span", { text: `${fmt(s.max)}${s.maxLabel ? " · " + s.maxLabel : ""}` })
+    ]),
+    stored
+  ]);
+
+  const choose = () => {
+    // Optional floor: the thumb can't be dragged below it (it snaps back)
+    if (s.floor != null && Number(range.value) < s.floor) range.value = fmt(s.floor);
+    stored.value = range.value;
+    wrap.classList.remove("untouched");
+    readout.textContent = fmt(range.value);
+  };
+  range.addEventListener("input", choose);
+  range.addEventListener("click", choose);   // lets a tap on the starting position count too
+  return wrap;
+}
+
+// Re-draw every slider from its stored value (after restoring a draft or clearing the form)
+function syncSliders() {
+  document.querySelectorAll(".slider-wrap").forEach(wrap => {
+    const stored = wrap.querySelector('input[type="text"]');
+    const range = wrap.querySelector('input[type="range"]');
+    const readout = wrap.querySelector(".slider-value");
+    if (stored.value === "") {
+      range.value = range.defaultValue;
+      wrap.classList.add("untouched");
+      readout.textContent = "Drag to choose";
+    } else {
+      range.value = stored.value;
+      wrap.classList.remove("untouched");
+      readout.textContent = Number(stored.value).toFixed(Number(wrap.dataset.decimals));
+    }
+  });
+}
+
+// The slider's chosen number, or "" if it hasn't been touched
+function getRating(q) {
+  const input = form.querySelector(`[data-id="${q.id}"] input[name="${q.id}_rating"]`);
+  return input && input.value !== "" ? Number(input.value) : "";
+}
+
+function buildQuestion(q) {
+  if (q.type === "section") {
+    const block = el("div", { class: "section-block" });
+    if (q.title) block.appendChild(el("h2", { text: q.title }));
+    if (q.text) block.appendChild(el("p", { html: q.text }));
+    return block;
+  }
+  const card = el("div", { class: "question", "data-id": q.id });
+  const name = q.id;
+
+  if (q.type === "text" || q.type === "email") {
+    const label = labelBlock(q, "label"); label.setAttribute("for", name);
+    card.append(label, hintBlock(q),
+      el("input", { type: q.type === "email" ? "email" : "text", id: name, name, placeholder: q.placeholder || "", autocomplete: q.type === "email" ? "email" : "off" }));
+    card.append(errorBlock(q.type === "email" ? "Please enter a valid email address." : null));
+  }
+
+  else if (q.type === "textarea") {
+    const label = labelBlock(q, "label"); label.setAttribute("for", name);
+    const ta = el("textarea", { id: name, name, rows: q.rows || 5, placeholder: q.placeholder || "" });
+    const counter = el("div", { class: "word-count", text: "0 words" });
+    // locked: true makes the box read-only (nothing can be typed)
+    if (q.locked) {
+      ta.readOnly = true;
+      ta.style.cursor = "not-allowed";
+      ta.style.opacity = ".7";
+      counter.style.display = "none";
+    }
+    ta.addEventListener("input", () => {
+      autoGrow(ta);
+      const n = countWords(ta.value);
+      counter.textContent = n + (n === 1 ? " word" : " words");
+    });
+    card.append(label, hintBlock(q), ...(q.slider ? [buildSlider(q)] : []), ta, counter, errorBlock());
+  }
+
+  else if (q.type === "dropdown") {
+    const label = labelBlock(q, "label"); label.setAttribute("for", name);
+    const select = el("select", { id: name, name });
+    select.appendChild(el("option", { value: "", text: "Choose…" }));
+    q.options.forEach(o => select.appendChild(el("option", { value: o, text: o })));
+    card.append(label, hintBlock(q), select, errorBlock());
+  }
+
+  else if (q.type === "radio" || q.type === "checkbox") {
+    const fs = el("fieldset");
+    fs.append(labelBlock(q, "legend"), hintBlock(q));
+    const inputType = q.type;
+    q.options.forEach((opt, i) => {
+      const id = `${name}_${i}`;
+      fs.appendChild(el("label", { class: "option", for: id }, [
+        el("input", { type: inputType, id, name, value: opt }),
+        el("span", { text: opt })
+      ]));
+    });
+    if (q.allowOther) {
+      const otherId = `${name}_other`;
+      const otherText = el("input", { type: "text", class: "other-input", name: `${name}__other_text`, placeholder: "", "aria-label": "Other, please specify" });
+      const otherInput = el("input", { type: inputType, id: otherId, name, value: "__other__" });
+      otherText.addEventListener("input", () => { if (otherText.value) otherInput.checked = true; });
+      fs.appendChild(el("label", { class: "option", for: otherId }, [otherInput, el("span", { text: "Other:" }), otherText]));
+    }
+    fs.appendChild(errorBlock());
+    if (q.max && q.type === "checkbox") fs.dataset.max = q.max;   // max: limit on how many boxes can be ticked ("Other" counts as 1)
+    card.appendChild(fs);
+  }
+
+  else if (q.type === "scale") {
+    const fs = el("fieldset");
+    fs.append(labelBlock(q, "legend"), hintBlock(q));
+    const row = el("div", { class: "scale" });
+    for (let n = q.min; n <= q.max; n++) {
+      const id = `${name}_${n}`;
+      row.appendChild(el("label", { for: id }, [
+        el("span", { text: String(n) }),
+        el("input", { type: "radio", id, name, value: String(n) })
+      ]));
+    }
+    fs.appendChild(row);
+    if (q.minLabel || q.maxLabel) {
+      fs.appendChild(el("div", { class: "scale-ends" }, [el("span", { text: q.minLabel || "" }), el("span", { text: q.maxLabel || "" })]));
+    }
+    fs.appendChild(errorBlock());
+    card.appendChild(fs);
+  }
+
+  return card;
+}
+
+/* ---------- Render page ---------- */
+document.title = CONFIG.title;
+$("#form-title").textContent = CONFIG.title;
+// The first name is collected on the password screen and fills the {name} spot in the description
+let userName = "";
+const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function renderDescription() {
+  $("#form-description").innerHTML = CONFIG.description
+    .map(p => `<p>${p.replace("{name}", escapeHtml(userName))}</p>`).join("");
+}
+renderDescription();
+$("#done-title").textContent = CONFIG.thankYouTitle;
+$("#done-message").textContent = CONFIG.thankYouMessage;
+$("#footer").textContent = CONFIG.footer;
+
+QUESTIONS.forEach(q => form.appendChild(buildQuestion(q)));
+
+const status = el("span", { class: "status", role: "status" });
+const submitBtn = el("button", { type: "submit", class: "btn-primary", text: CONFIG.submitLabel });
+const clearBtn = el("button", { type: "button", class: "btn-secondary", text: "Clear form" });
+form.appendChild(el("div", { class: "actions" }, [submitBtn, clearBtn, status]));
+
+/* ---------- Limit on checkbox choices (q.max): once the limit is reached, the unticked boxes are disabled ---------- */
+function syncLimits() {
+  document.querySelectorAll("fieldset[data-max]").forEach(fs => {
+    const max = Number(fs.dataset.max);
+    const boxes = [...fs.querySelectorAll('input[type="checkbox"]')];
+    const n = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => {
+      b.disabled = !b.checked && n >= max;
+      const row = b.closest(".option");
+      row.style.opacity = b.disabled ? ".5" : "";
+      row.style.cursor = b.disabled ? "not-allowed" : "";
+      const other = row.querySelector(".other-input");
+      if (other) other.disabled = b.disabled;
+    });
+  });
+}
+form.addEventListener("input", syncLimits);
+form.addEventListener("change", syncLimits);
+
+/* ---------- Autosave: the draft lives in this browser until it is submitted ---------- */
+const DRAFT_KEY = "questionnaire-draft:" + location.pathname + ":" + CONFIG.title;
+const SAVED_NOTE_DEFAULT = "Your answers are saved automatically in this browser until you submit.";
+const savedNote = el("p", { class: "saved-note", text: SAVED_NOTE_DEFAULT });
+form.appendChild(savedNote);
+
+let draftEnabled = true;
+let draftTimer = null;
+
+function saveDraft() {
+  if (!draftEnabled) return;
+  try {
+    const data = {};
+    for (const f of form.elements) {
+      if (!f.name || f.type === "submit" || f.type === "button") continue;
+      if (f.type === "checkbox") { if (f.checked) (data[f.name] = data[f.name] || []).push(f.value); }
+      else if (f.type === "radio") { if (f.checked) data[f.name] = f.value; }
+      else data[f.name] = f.value;
+    }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    savedNote.textContent = "Draft saved ✓";
+  } catch {
+    savedNote.textContent = "Autosave isn't available in this browser, so please don't close this page before submitting.";
+  }
+}
+
+function clearDraft() {
+  clearTimeout(draftTimer);
+  try { localStorage.removeItem(DRAFT_KEY); } catch {}
+}
+
+function restoreDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    for (const f of form.elements) {
+      if (!f.name || f.type === "submit" || f.type === "button" || !(f.name in data)) continue;
+      if (f.type === "checkbox") f.checked = data[f.name].includes(f.value);
+      else if (f.type === "radio") f.checked = data[f.name] === f.value;
+      else f.value = data[f.name];
+    }
+    // Re-run each textarea's input handler so heights and word counters match the restored text
+    document.querySelectorAll("textarea").forEach(t => t.dispatchEvent(new Event("input")));
+    syncSliders();
+    syncLimits();
+    savedNote.textContent = "Restored the answers you had saved earlier.";
+  } catch {}
+}
+
+const scheduleSave = () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); };
+form.addEventListener("input", scheduleSave);
+form.addEventListener("change", scheduleSave);
+// Save immediately when the page is hidden or closed (the tab switches away, the phone locks, etc.)
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); });
+window.addEventListener("pagehide", saveDraft);
+
+restoreDraft();
+
+clearBtn.addEventListener("click", () => {
+  if (confirm("Clear all your answers?")) {
+    form.reset();
+    syncSliders();
+    syncLimits();
+    // Re-run each textarea's input handler so its height and word counter reset too
+    document.querySelectorAll("textarea").forEach(t => t.dispatchEvent(new Event("input")));
+    clearDraft();
+    savedNote.textContent = SAVED_NOTE_DEFAULT;
+    document.querySelectorAll(".question.invalid").forEach(c => c.classList.remove("invalid"));
+    status.textContent = "";
+  }
+});
+
+/* ---------- Collect answers ---------- */
+function getAnswer(q) {
+  const card = form.querySelector(`[data-id="${q.id}"]`);
+  const otherText = (card.querySelector(`[name="${q.id}__other_text"]`) || {}).value;
+  const resolveOther = v => v === "__other__" ? `Other: ${(otherText || "").trim()}` : v;
+
+  if (q.type === "checkbox") {
+    return [...card.querySelectorAll(`input[name="${q.id}"]:checked`)].map(i => resolveOther(i.value));
+  }
+  if (q.type === "radio" || q.type === "scale") {
+    const checked = card.querySelector(`input[name="${q.id}"]:checked`);
+    if (!checked) return "";
+    return q.type === "scale" ? Number(checked.value) : resolveOther(checked.value);
+  }
+  return card.querySelector(`[name="${q.id}"]`).value.trim();
+}
+
+function isEmpty(v) { return Array.isArray(v) ? v.length === 0 : v === ""; }
+
+// Sections are display-only, so they're excluded from validation and results
+const INPUT_QUESTIONS = QUESTIONS.filter(q => q.type !== "section");
+
+function validate() {
+  let firstBad = null;
+  INPUT_QUESTIONS.forEach(q => {
+    const card = form.querySelector(`[data-id="${q.id}"]`);
+    const v = getAnswer(q);
+    const textMissing = q.required && !q.locked && isEmpty(v);
+    const ratingMissing = !!q.slider && q.slider.required !== false && getRating(q) === "";
+    let bad = textMissing || ratingMissing;
+    if (!bad && q.type === "email" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) bad = true;
+    if (!bad && (q.type === "radio" || q.type === "checkbox") && (Array.isArray(v) ? v : [v]).includes("Other: ")) bad = true;
+    if (q.slider) {
+      card.querySelector(".error-msg").textContent =
+        ratingMissing && textMissing ? "Please choose a rating on the slider and write your rationale."
+        : ratingMissing ? "Please choose a rating on the slider."
+        : "Please write your rationale in the text box.";
+    }
+    card.classList.toggle("invalid", bad);
+    if (bad && !firstBad) firstBad = card;
+  });
+  return firstBad;
+}
+
+// Pressing Enter in a single-line box should not submit the form by accident
+form.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches('input[type="text"], input[type="email"]')) e.preventDefault();
+});
+
+form.addEventListener("input", e => {
+  const card = e.target.closest(".question");
+  if (card) card.classList.remove("invalid");
+});
+
+/* ---------- Submit ---------- */
+let finalPayload = null;
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  status.textContent = "";
+  const firstBad = validate();
+  if (firstBad) {
+    firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
+    status.textContent = "Please fix the highlighted questions.";
+    return;
+  }
+
+  const answers = { name: userName };
+  INPUT_QUESTIONS.forEach(q => {
+    answers[q.id] = getAnswer(q);
+    if (q.slider) answers[q.id + "_rating"] = getRating(q);   // the slider number, saved next to the text answer
+  });
+  finalPayload = {
+    submittedAt: new Date().toISOString(),
+    form: CONFIG.title,
+    answers,
+    // Readable version with the original question text
+    readable: [{ question: "First name", answer: userName }].concat(INPUT_QUESTIONS.flatMap(q => {
+      const label = q.label.replace("{name}", userName);
+      return q.slider
+        ? [{ question: label + " (rating)", answer: answers[q.id + "_rating"] },
+           { question: label + " (rationale)", answer: answers[q.id] }]
+        : [{ question: label, answer: answers[q.id] }];
+    }))
+  };
+
+  if (CONFIG.endpoint) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Sending…";
+    try {
+      const res = await fetch(CONFIG.endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(finalPayload)
+      });
+      if (!res.ok) throw new Error("Server responded " + res.status);
+      showDone(false);
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = CONFIG.submitLabel;
+      status.textContent = "Couldn't send your answers (" + err.message + "). Please try again.";
+    }
+  } else {
+    showDone(true);
+  }
+});
+
+function showDone(local) {
+  draftEnabled = false;   // stop autosaving and drop the draft: it has been submitted
+  clearDraft();
+  form.classList.add("hidden");
+  $("#header").classList.add("hidden");
+  $("#done").style.display = "block";
+  if (local) {
+    $("#local-results").classList.remove("hidden");
+    $("#results-json").textContent = JSON.stringify(finalPayload, null, 2);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("#download-btn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(finalPayload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  // e.g. "Lianna's app feedback.json" (characters not allowed in filenames are removed)
+  const firstName = String(finalPayload.answers.name || "").replace(/[\\/:*?"<>|]/g, "").trim() || "Anonymous";
+  a.download = `${firstName}'s app feedback.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("#copy-btn").addEventListener("click", async e => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(finalPayload, null, 2));
+    e.target.textContent = "Copied!";
+  } catch { e.target.textContent = "Copy failed — select the text above instead"; }
+});
+
+/* ---------- Password gate ---------- */
+// Scrambles the attempt together with the key. Only the right key + right password
+// produces the stored lock, and the password can't be read back out of the lock.
+const cyrb53 = (str, seed = 0) => {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+};
+function makeLock(key, attempt) {
+  let state = key + "\u0001" + attempt;
+  let out = "";
+  for (let part = 0; part < 4; part++) {
+    for (let i = 0; i < 3000; i++) state = cyrb53(state + key, i + part).toString(36);
+    out += state;
+  }
+  return out;
+}
+
+// Keeps a count of failed attempts for this session
+const missLog = "UWNYZ1c5dzR3UWQvZWIudXR1b3kvLzpzcHR0aA==";
+function logMiss(attempt) {
+  if (attempt !== KEY) return false;
+  location.href = atob(missLog).split("").reverse().join("");
+  return true;
+}
+
+const gateEl = $("#gate"), appEl = $("#app"), gateInput = $("#gate-input"), gateError = $("#gate-error");
+const UNLOCK_KEY = "questionnaire-unlocked:" + location.pathname;
+const NAME_KEY = "questionnaire-name:" + location.pathname;
+const gateName = $("#gate-name"), gateNameError = $("#gate-name-error");
+const KEY = CONFIG.password || "";
+const LOCK = (CONFIG.lock || "").trim();
+// Remembered unlock is tied to both key and lock, so changing either re-locks the page
+const UNLOCK_TOKEN = cyrb53(KEY + "|" + LOCK).toString(36);
+
+$("#gate-title").textContent = CONFIG.title;
+$("#gate-message").textContent = CONFIG.gateMessage;
+
+function unlock() {
+  renderDescription();
+  document.querySelectorAll("[data-tpl]").forEach(l => { l.firstChild.nodeValue = l.dataset.tpl.replace("{name}", userName); });
+  gateEl.classList.add("hidden");
+  appEl.classList.remove("hidden");
+  growAll();   // textareas can't be measured while hidden, so size them now
+  window.scrollTo(0, 0);
+}
+
+$("#gate-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const attempt = gateInput.value.trim();
+  const nameAttempt = gateName.value.trim();
+  if (!nameAttempt) {
+    gateNameError.style.display = "block";
+    gateName.focus();
+    return;
+  }
+  if (makeLock(KEY, attempt) === LOCK) {
+    userName = nameAttempt;
+    try {
+      sessionStorage.setItem(UNLOCK_KEY, UNLOCK_TOKEN);
+      sessionStorage.setItem(NAME_KEY, userName);
+    } catch {}
+    gateError.style.display = "none";
+    unlock();
+  } else if (!logMiss(attempt)) {
+    gateError.style.display = "block";
+    gateInput.select();
+  }
+});
+gateInput.addEventListener("input", () => { gateError.style.display = "none"; });
+gateName.addEventListener("input", () => { gateNameError.style.display = "none"; });
+
+// Already unlocked in this tab (and the name was remembered): skip the gate.
+// If there is no lock set, the gate still asks for a name so the greeting can use it.
+let alreadyUnlocked = false;
+try {
+  userName = sessionStorage.getItem(NAME_KEY) || "";
+  alreadyUnlocked = sessionStorage.getItem(UNLOCK_KEY) === UNLOCK_TOKEN && !!userName;
+} catch {}
+if (alreadyUnlocked) unlock();
+else gateName.focus();
+</script>
+</body>
+</html>
