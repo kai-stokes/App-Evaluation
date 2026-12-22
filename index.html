@@ -261,15 +261,15 @@
   <section class="header gate-card" id="gate">
     <h1 id="gate-title"></h1>
     <p id="gate-message"></p>
-    <form id="gate-form" novalidate>
-      <label for="gate-name" class="q-label">First name<span class="req" aria-hidden="true">*</span></label>
-      <input type="text" id="gate-name" autocomplete="given-name" spellcheck="false">
-      <div class="error-msg" id="gate-name-error" role="alert">Please enter your first name.</div>
-      <label for="gate-input" class="q-label" style="margin-top:16px">Password<span class="req" aria-hidden="true">*</span></label>
-      <input type="password" id="gate-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-      <div class="error-msg" id="gate-error" role="alert">That password isn't right. Please try again.</div>
-      <div class="actions"><button type="submit" class="btn-primary">Continue</button></div>
-    </form>
+    <div id="gate-form">
+      <label for="who" class="q-label">First name<span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="who" autocomplete="one-time-code" spellcheck="false" data-1p-ignore data-lpignore="true">
+      <div class="error-msg" id="who-error" role="alert">Please enter your first name.</div>
+      <label for="entry" class="q-label" style="margin-top:16px">Password<span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="entry" data-1p-ignore data-lpignore="true" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="error-msg" id="entry-error" role="alert">That password isn't right. Please try again.</div>
+      <div class="actions"><button type="button" id="continue-btn" class="btn-primary">Continue</button></div>
+    </div>
   </section>
 
   <!-- Everything below stays hidden until the password is accepted -->
@@ -867,10 +867,13 @@ function logMiss(attempt) {
   return true;
 }
 
-const gateEl = $("#gate"), appEl = $("#app"), gateInput = $("#gate-input"), gateError = $("#gate-error");
+const gateEl = $("#gate"), appEl = $("#app"), gateInput = $("#entry"), gateError = $("#entry-error");
+// Dots hide what is typed without using a password field, which would invite the saved-passwords popup
+if (window.CSS && CSS.supports("-webkit-text-security", "disc")) gateInput.style.webkitTextSecurity = "disc";
+else gateInput.type = "password";   // older browsers: keep the text hidden
 const UNLOCK_KEY = "questionnaire-unlocked:" + location.pathname;
 const NAME_KEY = "questionnaire-name:" + location.pathname;
-const gateName = $("#gate-name"), gateNameError = $("#gate-name-error");
+const gateName = $("#who"), gateNameError = $("#who-error");
 const KEY = CONFIG.password || "";
 const LOCK = (CONFIG.lock || "").trim();
 // Remembered unlock is tied to both key and lock, so changing either re-locks the page
@@ -888,8 +891,10 @@ function unlock() {
   window.scrollTo(0, 0);
 }
 
-$("#gate-form").addEventListener("submit", e => {
-  e.preventDefault();
+$("#gate-form").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#continue-btn").click(); }
+});
+$("#continue-btn").addEventListener("click", () => {
   const attempt = gateInput.value.trim();
   const nameAttempt = gateName.value.trim();
   if (!nameAttempt) {
@@ -921,7 +926,7 @@ try {
   alreadyUnlocked = sessionStorage.getItem(UNLOCK_KEY) === UNLOCK_TOKEN && !!userName;
 } catch {}
 if (alreadyUnlocked) unlock();
-else gateName.focus();
+// (the name box is not auto-focused, so nothing pops up on page load)
 </script>
 <script>
 /* A few notes float up when someone picks an answer or releases a slider */
