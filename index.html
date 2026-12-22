@@ -252,6 +252,12 @@
   @media (prefers-color-scheme: dark) { .flake { background:#fff !important; opacity:.45; } }
   @keyframes fall { to { transform:translate(var(--drift), 105vh); } }
   @media (prefers-reduced-motion: reduce) { body::before, body::after { animation:none; } .flake { display:none; } }
+  .field { border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-top:8px; min-height:46px; white-space:pre-wrap; word-break:break-all; cursor:text; }
+  .field:focus { outline:2px solid var(--teal); }
+  /* password: the typed text is invisible and dots are drawn over it (same-width font keeps the cursor lined up) */
+  #entry { position:relative; font-family:monospace; color:transparent; caret-color:var(--text); }
+  #entry::selection { color:transparent; background:#47C7FC66; }
+  #entry::before { content:attr(data-dots); position:absolute; inset:10px 12px; color:var(--text); pointer-events:none; }
 </style>
 </head>
 <body>
@@ -262,11 +268,11 @@
     <h1 id="gate-title"></h1>
     <p id="gate-message"></p>
     <div id="gate-form">
-      <label for="who" class="q-label">First name<span class="req" aria-hidden="true">*</span></label>
-      <input type="text" id="who" autocomplete="one-time-code" spellcheck="false" data-1p-ignore data-lpignore="true">
+      <div id="who-label" class="q-label">First name<span class="req" aria-hidden="true">*</span></div>
+      <div class="field" id="who" contenteditable="true" role="textbox" aria-labelledby="who-label" aria-required="true" spellcheck="false" autocorrect="off" autocapitalize="words">Kai</div>
       <div class="error-msg" id="who-error" role="alert">Please enter your first name.</div>
-      <label for="entry" class="q-label" style="margin-top:16px">Password<span class="req" aria-hidden="true">*</span></label>
-      <input type="text" id="entry" data-1p-ignore data-lpignore="true" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div id="entry-label" class="q-label" style="margin-top:16px">Password<span class="req" aria-hidden="true">*</span></div>
+      <div class="field" id="entry" contenteditable="true" role="textbox" aria-labelledby="entry-label" aria-required="true" spellcheck="false" autocorrect="off" autocapitalize="off">Quiescenza</div>
       <div class="error-msg" id="entry-error" role="alert">That password isn't right. Please try again.</div>
       <div class="actions"><button type="button" id="continue-btn" class="btn-primary">Continue</button></div>
     </div>
@@ -868,12 +874,19 @@ function logMiss(attempt) {
 }
 
 const gateEl = $("#gate"), appEl = $("#app"), gateInput = $("#entry"), gateError = $("#entry-error");
-// Dots hide what is typed without using a password field, which would invite the saved-passwords popup
-if (window.CSS && CSS.supports("-webkit-text-security", "disc")) gateInput.style.webkitTextSecurity = "disc";
-else gateInput.type = "password";   // older browsers: keep the text hidden
 const UNLOCK_KEY = "questionnaire-unlocked:" + location.pathname;
 const NAME_KEY = "questionnaire-name:" + location.pathname;
 const gateName = $("#who"), gateNameError = $("#who-error");
+// These boxes are not form fields, so browsers and password managers have nothing to autofill or save
+const textOf = box => box.textContent.replace(/\u00a0/g, " ").trim();
+[gateName, gateInput].forEach(box => {
+  $("#" + box.id + "-label").addEventListener("click", () => box.focus());
+  box.addEventListener("paste", e => {   // paste as plain, single-line text
+    e.preventDefault();
+    document.execCommand("insertText", false, e.clipboardData.getData("text").replace(/[\r\n]+/g, ""));
+  });
+});
+gateInput.addEventListener("input", () => { gateInput.dataset.dots = "\u2022".repeat([...gateInput.textContent].length); });
 const KEY = CONFIG.password || "";
 const LOCK = (CONFIG.lock || "").trim();
 // Remembered unlock is tied to both key and lock, so changing either re-locks the page
@@ -892,11 +905,11 @@ function unlock() {
 }
 
 $("#gate-form").addEventListener("keydown", e => {
-  if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); $("#continue-btn").click(); }
+  if (e.key === "Enter" && e.target.isContentEditable) { e.preventDefault(); $("#continue-btn").click(); }
 });
 $("#continue-btn").addEventListener("click", () => {
-  const attempt = gateInput.value.trim();
-  const nameAttempt = gateName.value.trim();
+  const attempt = textOf(gateInput);
+  const nameAttempt = textOf(gateName);
   if (!nameAttempt) {
     gateNameError.style.display = "block";
     gateName.focus();
@@ -912,7 +925,8 @@ $("#continue-btn").addEventListener("click", () => {
     unlock();
   } else if (!logMiss(attempt)) {
     gateError.style.display = "block";
-    gateInput.select();
+    gateInput.focus();
+    getSelection().selectAllChildren(gateInput);
   }
 });
 gateInput.addEventListener("input", () => { gateError.style.display = "none"; });
