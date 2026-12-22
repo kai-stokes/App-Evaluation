@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>App Feedback Questionnaire</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Young+Serif&family=Noto+Music&display=swap">
 <style>
   :root {
     --bg: #f5f6fa;
@@ -195,6 +196,62 @@
   .gate-card .error-msg { display: none; }
   .gate-card p { margin: 0 0 14px; }
   .footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
+
+  /* ===== Music theme ===== */
+  :root { --bg:#f7f8f6; --card:#fff; --text:#1f2325; --muted:#55574f; --border:#B4B6B1; --accent:#FF8000; --accent-soft:#fff0df; --teal:#47C7FC; --gold:#B4B6B1; --on-accent:#1f1200; color-scheme:light; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16191b; --card:#212528; --text:#f3f4f2; --muted:#B4B6B1; --border:#4b4e4a; --accent-soft:#3d2a17; color-scheme:dark; } }
+  body { font-family:Nunito, system-ui, sans-serif; min-height:100vh; }
+  h1,h2 { font-family:"Young Serif", Georgia, serif; font-weight:400; }
+  .header { position:relative; overflow:hidden; border-top:1px solid var(--border); padding-top:74px; box-shadow:0 12px 32px -20px var(--accent); }
+  .header { padding-top:100px; }
+  /* playable piano across the top of the title cards */
+  .piano { position:absolute; inset:0 0 auto; height:74px; display:flex; border-bottom:4px solid var(--accent); touch-action:none; user-select:none; -webkit-user-select:none; }
+  .piano .key { padding:0; margin:0; min-width:0; transition:none; cursor:pointer; touch-action:none; -webkit-tap-highlight-color:transparent; }
+  .piano .key:hover { transform:none; }
+  .piano .white { flex:1; height:100%; background:#fff; border:0; border-right:1px solid #B4B6B1; border-radius:0 0 5px 5px; }
+  .piano .black { position:absolute; top:0; width:4.4%; height:60%; background:#1f2325; border:0; border-radius:0 0 4px 4px; z-index:1; }
+  .piano .white.down { background:#47C7FC; }
+  .piano .black.down { background:#FF8000; }
+  .piano .key:focus-visible { outline:3px solid #FF8000; outline-offset:-3px; }
+  .header h1 { font-size:2rem; }
+  .header h1::after { content:" ♫"; color:var(--accent); }
+  .section-block { border:0; padding:0 0 22px; margin-top:36px; position:relative;
+    background:repeating-linear-gradient(to bottom, color-mix(in srgb,var(--muted) 40%,transparent) 0 1px, transparent 1px 4px) left bottom/100% 17px no-repeat; }
+  .section-block h2 { color:var(--text); }
+  .section-block h2::before { content:"𝄞 "; color:var(--accent); font-size:1.4em; font-family:"Noto Music", serif; }
+  .section-block:nth-child(2 of .section-block) h2::before { content:"𝄢 "; color:var(--teal); }  /* bass */
+  .section-block:nth-child(3 of .section-block) h2::before { content:"𝄡 "; }  /* tenor (C clef) */
+  .question { transition:border-color .2s, box-shadow .2s; box-shadow:0 8px 24px -20px var(--text); }
+  .question:focus-within { border-color:var(--teal); box-shadow:0 10px 28px -18px var(--teal); }
+  .question.invalid { border-color:var(--error); }
+  input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus { outline-color:var(--teal); }
+  .option:has(input:checked) { box-shadow:inset 5px 0 0 var(--accent); }
+  .slider-value { color:var(--accent); }
+  .slider-wrap input[type="range"] { -webkit-appearance:none; appearance:none; background:transparent; height:34px; }
+  .slider-wrap input[type="range"]::-webkit-slider-runnable-track { height:8px; border-radius:8px; background:linear-gradient(90deg,var(--teal),var(--gold),var(--accent)); }
+  .slider-wrap input[type="range"]::-moz-range-track { height:8px; border-radius:8px; background:linear-gradient(90deg,var(--teal),var(--gold),var(--accent)); }
+  /* slider handle shaped like a note head */
+  .slider-wrap input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:30px; height:23px; margin-top:-8px; border-radius:50%; background:var(--text); border:3px solid var(--card); transform:rotate(-20deg); box-shadow:0 2px 6px #0005; }
+  .slider-wrap input[type="range"]::-moz-range-thumb { width:24px; height:17px; border-radius:50%; background:var(--text); border:3px solid var(--card); transform:rotate(-20deg); }
+  button { border-radius:999px; transition:transform .15s; }
+  button:hover { transform:translateY(-2px); }
+  .btn-primary { color:var(--on-accent); }
+  .done h2::before { content:"🎉 "; }
+  .note-pop { position:fixed; pointer-events:none; z-index:9; font-size:1.5rem; animation:pop .9s ease-out forwards; }
+  @keyframes pop { to { transform:translate(var(--dx),-55px) rotate(18deg); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .note-pop { display:none; } button:hover { transform:none; } }
+
+  .slider-value, .btn-secondary { color:var(--text); }
+  /* slow swirling background: two layers turning in opposite directions */
+  body::before, body::after { content:""; position:fixed; z-index:-1; pointer-events:none; width:180vmax; height:180vmax; left:calc(50% - 90vmax); top:calc(50% - 90vmax); animation:swirl 160s linear infinite;
+    background:radial-gradient(ellipse 28% 17% at 34% 40%, #47C7FC66, transparent), radial-gradient(ellipse 17% 28% at 66% 60%, #FF800045, transparent); }
+  body::after { animation-duration:230s; animation-direction:reverse;
+    background:radial-gradient(ellipse 30% 14% at 55% 32%, #B4B6B166, transparent), radial-gradient(ellipse 22% 15% at 40% 68%, #FF800030, transparent), radial-gradient(ellipse 14% 24% at 70% 44%, #47C7FC40, transparent); }
+  @keyframes swirl { to { transform:rotate(360deg); } }
+  .flake { position:fixed; top:-10px; z-index:5; border-radius:50%; pointer-events:none; opacity:.6; animation:fall linear infinite; }
+  @media (prefers-color-scheme: dark) { .flake { background:#fff !important; opacity:.45; } }
+  @keyframes fall { to { transform:translate(var(--drift), 105vh); } }
+  @media (prefers-reduced-motion: reduce) { body::before, body::after { animation:none; } .flake { display:none; } }
 </style>
 </head>
 <body>
@@ -259,17 +316,17 @@ const CONFIG = {
 
     "  I want to first of all THANK YOU for testing my app! This project has been long in the making and I'm extremely grateful for your contributions towards it!!",
     
-    "  Hopefully you've already spent a good week or so using KaiScore and have some thoguhts and ideas. If you haven't spent much time with it and find yourself struggling to answer these questions, then please do me a favor by putting this on hold and continue testing until you're ready to evaluate.",
+    "  Hopefully you have already spent a good week using my app and have some thoguhts and ideas for it. If you haven't spent that much time with it and find yourself struggling to answer some of these questions, then please do me a favor by putting this on hold and continue testing my app until you're ready to evaluate.",
     
-    " Without further ado, please complete this form at your pace and remember: the quality of your evaluation WILL impact the quality of the app!", "",
+    " Without further ado, please complete this form at your pace and remember: the quality of your evaluation WILL impact the quality of the app when it's released!", "",
     
-    "Happy reflecting! ",
+    "Happy reflecting,",
     "Kai S"
   ],
 
   submitLabel: "Submit",
   thankYouTitle: "Thank you!",
-  thankYouMessage: "Your feedback has been recorded. I really appreciate your help.",
+  thankYouMessage: "Your feedback has been recorded. See below for instructions on submitting your response.",
   footer: "",
 
   // Password gate. "password" is a secret KEY, not what reviewers type.
@@ -757,6 +814,7 @@ function showDone(local) {
     $("#results-json").textContent = JSON.stringify(finalPayload, null, 2);
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
+  confetti();
 }
 
 $("#download-btn").addEventListener("click", () => {
@@ -864,6 +922,89 @@ try {
 } catch {}
 if (alreadyUnlocked) unlock();
 else gateName.focus();
+</script>
+<script>
+/* A few notes float up when someone picks an answer or releases a slider */
+document.addEventListener("change", e => {
+  if (!e.target.matches('input[type="radio"], input[type="checkbox"]:checked, input[type="range"]')) return;
+  const t = e.target, r = t.getBoundingClientRect();
+  const x = t.type === "range" ? r.left + r.width * (t.value - t.min) / (t.max - t.min) : r.left;
+  ["♪", "♫", "♩"].forEach((s, i) => {
+    const n = document.createElement("span");
+    n.className = "note-pop"; n.textContent = s; n.setAttribute("aria-hidden", "true");
+    n.style.cssText = `left:${x}px;top:${r.top - 14}px;color:var(${["--accent","--teal","--gold"][i]});--dx:${(i - 1) * 28}px;animation-delay:${i * 70}ms`;
+    document.body.appendChild(n);
+    setTimeout(() => n.remove(), 1200);
+  });
+});
+/* Confetti burst for the thank-you page */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 140; i++) {
+    const c = document.createElement("span");
+    c.setAttribute("aria-hidden", "true");
+    c.style.cssText = `position:fixed;left:50%;top:35%;width:8px;height:13px;z-index:20;pointer-events:none;background:${["#47C7FC", "#FF8000", "#B4B6B1"][i % 3]}`;
+    document.body.appendChild(c);
+    const x = (Math.random() - .5) * innerWidth, up = -(80 + Math.random() * innerHeight * .35), spin = Math.random() * 1080 - 540;
+    c.animate([
+      { transform: "translate(0,0) rotate(0deg)", easing: "cubic-bezier(.15,.7,.4,1)" },
+      { transform: `translate(${x * .7}px,${up}px) rotate(${spin / 2}deg)`, offset: .3, easing: "cubic-bezier(.45,0,.9,.6)" },
+      { transform: `translate(${x}px,${innerHeight}px) rotate(${spin}deg)` }
+    ], { duration: 2200 + Math.random() * 1600, fill: "forwards" }).onfinish = () => c.remove();
+  }
+}
+
+/* Playable piano: two octaves starting at middle C */
+let audio;
+function playKey(key, semitone) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) {
+    audio = audio || new Ctx();
+    audio.resume();
+    const t = audio.currentTime, gain = audio.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.22, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    gain.connect(audio.destination);
+    [[1, "triangle", 1], [2, "sine", 0.25]].forEach(([mult, type, level]) => {
+      const osc = audio.createOscillator(), mix = audio.createGain();
+      osc.type = type; osc.frequency.value = 261.63 * 2 ** (semitone / 12) * mult; mix.gain.value = level;
+      osc.connect(mix).connect(gain); osc.start(t); osc.stop(t + 1.5);
+    });
+  }
+  key.classList.add("down");
+  setTimeout(() => key.classList.remove("down"), 180);
+}
+document.querySelectorAll(".header").forEach(header => {
+  const piano = el("div", { class: "piano", role: "group", "aria-label": "Piano. Use the arrow keys to move between notes." });
+  const names = ["C", "C sharp", "D", "D sharp", "E", "F", "F sharp", "G", "G sharp", "A", "A sharp", "B"];
+  let whites = 0;
+  const keys = Array.from({ length: 24 }, (_, i) => {
+    const black = names[i % 12].includes("sharp");
+    const key = el("button", { type: "button", class: "key " + (black ? "black" : "white"), tabindex: i ? "-1" : "0", "aria-label": names[i % 12] + (i < 12 ? " 4" : " 5") });
+    if (black) key.style.left = `calc(${whites / 14 * 100}% - 2.2%)`; else whites++;
+    key.addEventListener("pointerdown", e => { key.releasePointerCapture(e.pointerId); playKey(key, i); });
+    key.addEventListener("pointerenter", e => { if (e.buttons & 1) playKey(key, i); });   // slide across the keys
+    key.addEventListener("pointerup", () => audio && audio.resume());
+    key.addEventListener("click", e => { if (e.detail === 0) playKey(key, i); });   // Enter / Space
+    key.addEventListener("keydown", e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { e.preventDefault(); keys[(i + step + 24) % 24].focus(); }
+    });
+    piano.appendChild(key);
+    return key;
+  });
+  header.prepend(piano);
+});
+
+/* Light snowfall */
+for (let i = 0; i < 35; i++) {
+  const f = document.createElement("span"), size = 3 + Math.random() * 4, time = 16 + Math.random() * 18;
+  f.className = "flake"; f.setAttribute("aria-hidden", "true");
+  f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;background:${i % 3 ? "#47C7FC" : "#B4B6B1"};--drift:${Math.random() * 80 - 40}px;animation-duration:${time}s;animation-delay:-${Math.random() * time}s`;
+  document.body.appendChild(f);
+}
+document.fonts?.ready.then(growAll);
 </script>
 </body>
 </html>
