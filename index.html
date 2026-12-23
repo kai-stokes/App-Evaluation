@@ -364,7 +364,7 @@ const QUESTIONS = [
   { id: "usage_length", type: "radio", label: "Approximately how many hours did you spend using the app?", hint: " ", required: true,
     options: ["<7", "7-14", "14-21", ">21"] },
  
- { id: "purpose", type: "radio", label: "What did you use this app for?", hint: "Select all that apply", required: true,
+ { id: "purpose", type: "checkbox", label: "What did you use this app for?", hint: "Select all that apply", required: true,
  options: ["Practicing", "Performance", "Analysis"], allowOther: true},
                    
   { id: "device", type: "text", label: "What device are you using to run the app?", hint: "Go to [Settings] -> [General] -> [About] to see your device info'.", placeholder: "e.g. iPad Pro (12.9-inch) (5th generation)", required: true},
